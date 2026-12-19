@@ -1,0 +1,84 @@
+# Learn DuckDB by running it
+
+A hands-on guide to DuckDB 2.0 for engineers who already know SQL and Python. It covers what is specific to DuckDB, goes deepest on Parquet and data transformation, and compares with Snowflake where that helps.
+
+Every command in these docs has been run, and every output shown is real. Timings come from one machine (20 threads, WSL2) and will vary on yours.
+
+## Set up
+
+You need Docker (with Compose) and [`just`](https://just.systems). Nothing else is installed on your machine.
+
+```sh
+just setup
+```
+
+This creates `.env`, builds the image, and generates about 900 MB of data in `data/`. Then:
+
+```sh
+just run 01
+```
+
+Run `just` on its own to list every command. The ones you'll use most:
+
+| Command | What it does |
+|---|---|
+| `just run 04` | Run a whole module |
+| `just example examples/04_parquet/01_anatomy.sql` | Run one file |
+| `just sql` | Open the DuckDB CLI in memory; add a path to open a database |
+| `just up`, `just down` | Start and stop Postgres and the S3 store, for modules 08 and 09 |
+| `just pipeline` | Run the capstone |
+| `just test`, `just test-integration` | Run the tests, without and with the services |
+| `just clean` | Delete `data/`, after asking |
+| `just nuke` | Remove all of this project's containers, networks, volumes and images, after asking; `just setup` rebuilds |
+
+`just test-integration` writes small test tables to the same local Postgres and S3 store that the examples use. Run `just run 08` or `just run 09` again afterwards if you want the full-size data back.
+
+The project directory is mounted into the container, so you can edit an example and run it again without rebuilding.
+
+## Learning path
+
+| # | Module | What it's about |
+|---|---|---|
+| 01 | [Basics](01-basics.md) | How DuckDB runs, the CLI, querying files, types |
+| 02 | [Friendly SQL](02-friendly-sql.md) | The syntax you'll use everywhere else |
+| 03 | [Reading and writing files](03-files.md) | CSV, JSON, bad rows, many files, `COPY` |
+| 04 | [**Parquet in depth**](04-parquet.md) | Row groups, pruning, compression, partitions, compaction |
+| 05 | [**Transformations**](05-transformations.md) | Cleaning, nested data, upserts, incremental loads, SCD2, checks |
+| 06 | [Analytical SQL](06-analytical-sql.md) | Windows, `ASOF JOIN`, pivots, sampling |
+| 07 | [Python](07-python.md) | Relations, dataframes, UDFs, large results |
+| 08 | [Federation](08-federation.md) | Extensions, Postgres, SQLite |
+| 09 | [Object storage and lakes](09-object-storage-lakes.md) | S3, DuckLake, Iceberg, Delta |
+| 10 | [Performance and operations](10-performance-operations.md) | Plans, memory, indexes, concurrency |
+| 11 | [Specialised features](11-specialised.md) | Text, vector and spatial search |
+| 12 | [Capstone](12-capstone.md) | A bronze, silver and gold pipeline |
+
+Work through 01 to 05 in order. After that, 06 to 11 can be taken in any order. 12 builds on 03, 04 and 05.
+
+Also useful: the [cheatsheet](cheatsheet.md), and a description of [the dataset and its planted defects](dataset.md).
+
+## When to use DuckDB, and when not to
+
+**Good fits:** analytics on files up to hundreds of gigabytes, data pipelines on one machine, fast local development against production-shaped data, and analytics embedded in an application.
+
+**Poor fits:** many processes writing at once, transactional workloads of small reads and writes, data that needs a cluster, and central governance with users and roles. Snowflake or Postgres suits those better, and DuckDB works well alongside both.
+
+## Troubleshooting
+
+**"The Docker daemon can't see ..." during setup.** The daemon runs somewhere that doesn't share your filesystem, for example in another WSL distro. `just setup` looks for a bind mount of the project under `/mnt/wsl`, which all distros share. If it finds none, create one and run setup again:
+
+```text
+sudo mkdir -p /mnt/wsl/code
+sudo mount --bind ~/code /mnt/wsl/code
+```
+
+`/mnt/wsl` is emptied when WSL restarts, so the mount has to be recreated then, for example from `/etc/fstab`. You can also set `PROJECT_DIR` in `.env` yourself.
+
+**A port is already in use.** Change `POSTGRES_PORT`, `S3_PORT` or `ICEBERG_PORT` in `.env`. They're only published on `127.0.0.1`.
+
+**It's too slow, or the disk is full.** Lower `SCALE` in `.env` and run `just generate`. Your output will then differ from the docs. A full run of every module uses about 3.5 GB in `data/`.
+
+**You changed `pyproject.toml`.** Run `just lock`, then `just build`.
+
+## Security
+
+The credentials in `.env.example` are throwaway values for local containers. `.env` is ignored by git. Don't reuse the values, and don't put real ones in the examples.

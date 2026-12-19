@@ -1,0 +1,32 @@
+[project]
+name = "duckdb-demo"
+version = "0.1.0"
+description = "Hands-on DuckDB learning project"
+requires-python = ">=3.13,<3.14"
+# duckdb and duckdb-cli must stay on the same version.
+dependencies = [
+    "duckdb==2.0.1",
+    "duckdb-cli==2.0.1",
+    "numpy==2.5.5",
+    "pandas==3.1.2",
+    "polars==2.2.0",
+    "pyarrow==26.0.1",
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.7"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = ["integration: needs Postgres and the S3 store (modules 08 and 09)"]

@@ -1,0 +1,74 @@
+name: duckdb-demo
+
+services:
+  # Not a database server: a container holding Python, uv and the DuckDB CLI.
+  # Each `just` command starts one, runs a process in it, and removes it.
+  duckdb:
+    image: duckdb-demo:local
+    build:
+      context: .
+      args:
+        HOST_UID: ${HOST_UID:-1000}
+        HOST_GID: ${HOST_GID:-1000}
+    profiles: [tools]
+    init: true
+    volumes:
+      - type: bind
+        source: ${PROJECT_DIR:-.}
+        target: /app
+        bind:
+          # Fail loudly instead of mounting a new, empty, root-owned directory.
+          create_host_path: false
+    environment:
+      SCALE: ${SCALE:-1.0}
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:?run just setup}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?run just setup}
+      PGDATABASE: ${POSTGRES_DB:?run just setup}
+      S3_ENDPOINT: objectstore:8333
+      ICEBERG_URI: http://objectstore:8181
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?run just setup}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?run just setup}
+      S3_BUCKET: ${S3_BUCKET:-lake}
+
+  postgres:
+    image: postgres:18.7-alpine3.25
+    profiles: [integrations]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?run just setup}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run just setup}
+      POSTGRES_DB: ${POSTGRES_DB:?run just setup}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  objectstore:
+    image: chrislusf/seaweedfs:4.58
+    profiles: [integrations]
+    command:
+      - mini
+      - -dir=/data
+      - -ip=objectstore
+      - -ip.bind=0.0.0.0
+      - -bucket=${S3_BUCKET:-lake}
+      - -s3.port=8333
+      - -s3.port.iceberg=8181
+      - -admin.ui=false
+      - -master.telemetry=false
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?run just setup}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?run just setup}
+      # Creates an Iceberg catalog, kept apart from the plain bucket above.
+      S3_TABLE_BUCKET: warehouse
+    ports:
+      - "127.0.0.1:${S3_PORT:-8333}:8333"
+      - "127.0.0.1:${ICEBERG_PORT:-8181}:8181"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8333/healthz && nc -z 127.0.0.1 8181"]
+      interval: 2s
+      timeout: 3s
+      retries: 45

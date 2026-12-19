@@ -1,0 +1,138 @@
+set dotenv-load
+set positional-arguments
+
+# One throwaway container per command; nothing keeps running.
+run_in := "docker compose --progress quiet run --rm duckdb"
+compose := "docker compose --profile integrations"
+
+# List all recipes
+default:
+    @just --list --unsorted
+
+# First-time setup: create .env if missing, build the image, generate data
+setup: _env build _mount generate
+    @echo "Ready. Try: just run 01"
+
+# Build the image (needed again only after changing dependencies)
+build: _env
+    docker compose build duckdb
+
+# Generate the dataset into data/ (SCALE in .env sets the size)
+generate:
+    @{{ run_in }} uv run python -m generator.generate
+
+# Open the DuckDB CLI, in memory or on a database file
+sql *db:
+    @{{ run_in }} duckdb "$@"
+
+# Open a shell in the container
+shell:
+    @{{ run_in }} bash
+
+# Run one module, e.g. `just run 04`
+run module:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir=$(compgen -G "examples/{{ module }}_*" || true)
+    if [[ ! -d "$dir" ]]; then
+        echo "No module '{{ module }}'. Available:" >&2
+        ls examples >&2
+        exit 1
+    fi
+    case "$dir" in examples/08_*|examples/09_*) just up ;; esac
+    if [[ "$dir" == examples/12_* ]]; then exec just pipeline; fi
+    just _exec $(ls "$dir"/[0-9]*.sql "$dir"/[0-9]*.py 2>/dev/null | sort)
+
+# Run one example file, e.g. `just example examples/01_basics/01_cli.sql`
+example path:
+    @just _exec "{{ path }}"
+
+# Start Postgres and the S3 store, and wait until they are healthy
+up:
+    {{ compose }} up -d --wait
+
+# Stop Postgres and the S3 store, and discard their data
+down:
+    {{ compose }} down --volumes
+
+# Remove all of this project's containers, networks, volumes and images, after confirmation
+[confirm("Remove ALL of this project's Docker containers, networks, volumes and images? [y/N]")]
+nuke: _env
+    docker compose --profile "*" down --volumes --remove-orphans --rmi all
+
+# Run the capstone pipeline; arguments go to pipeline.py (try --help)
+pipeline *args:
+    @{{ run_in }} uv run python examples/12_capstone/pipeline.py "$@"
+
+# Run the tests that need no services; arguments go to pytest
+test *args:
+    @{{ run_in }} uv run pytest -m "not integration" "$@"
+
+# Run the tests for modules 08 and 09
+test-integration *args: up
+    @{{ run_in }} uv run pytest -m integration "$@"
+
+# Check lint and formatting
+lint:
+    @{{ run_in }} sh -c 'uv run ruff check . && uv run ruff format --check .'
+
+# Fix lint and formatting
+fmt:
+    @{{ run_in }} sh -c 'uv run ruff check --fix . ; uv run ruff format .'
+
+# Refresh uv.lock after editing pyproject.toml, then run `just build`
+lock:
+    @{{ run_in }} uv lock
+
+# Delete generated data (data/ only), after confirmation
+[confirm("Delete everything in data/? [y/N]")]
+clean:
+    rm -rf data
+
+# Run files one after another in a single container, stopping at the first error.
+_exec +files:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    {{ run_in }} bash -c '
+        set -e
+        for f in "$@"; do
+            printf "\n######## %s\n" "$f"
+            case "$f" in
+                *.sql) duckdb -f "$f" ;;
+                *.py) uv run python "$f" ;;
+                *) echo "Not a .sql or .py file: $f" >&2; exit 1 ;;
+            esac
+        done' _ "$@"
+
+_env:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    [[ -f .env ]] && exit 0
+    sed -e "s/^HOST_UID=.*/HOST_UID=$(id -u)/" -e "s/^HOST_GID=.*/HOST_GID=$(id -g)/" .env.example > .env
+    echo "Created .env"
+
+# Find a path to this project that the Docker daemon can see. If the daemon runs
+# in another WSL distro, `.` means a directory on *its* disk, so look for a bind
+# mount of this directory under /mnt/wsl, which all distros share.
+_mount:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    visible() {
+        docker run --rm --mount "type=bind,src=$1,dst=/app,readonly" duckdb-demo:local \
+            test -f /app/compose.yaml 2>/dev/null
+    }
+    candidates=("$PWD")
+    while read -r root mountpoint; do
+        [[ "$PWD/" == "${root%/}/"* ]] && candidates+=("$mountpoint${PWD#"${root%/}"}")
+    done < <(awk '$5 ~ "^/mnt/wsl/" {print $4, $5}' /proc/self/mountinfo 2>/dev/null)
+    for dir in "${candidates[@]}"; do
+        if visible "$dir"; then
+            [[ "$dir" == "$PWD" ]] && dir=.
+            sed -i "s|^PROJECT_DIR=.*|PROJECT_DIR=$dir|" .env
+            echo "Project mount: $dir"
+            exit 0
+        fi
+    done
+    echo "The Docker daemon can't see $PWD (tried: ${candidates[*]})." >&2
+    echo "Set PROJECT_DIR in .env to a path it can see; see docs/README.md." >&2
+    exit 1
