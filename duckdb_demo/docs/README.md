@@ -66,14 +66,30 @@ Also useful: the [cheatsheet](cheatsheet.md), and a description of [the dataset 
 
 **"No files found that match the pattern ..." when running an example.** The dataset hasn't been generated, or `just clean` deleted it. Run `just generate`.
 
-**"The Docker daemon can't see ..." during setup.** The daemon runs somewhere that doesn't share your filesystem, for example in another WSL distro. `just setup` looks for a bind mount of the project under `/mnt/wsl`, which all distros share. If it finds none, create one and run setup again:
+### WSL2 mount point
+
+> **Note:** this applies only to my specific WSL2 setup, where the Docker daemon runs in a different WSL distro from the code. If your daemon shares your filesystem, skip this and leave `PROJECT_DIR=.` in `.env`.
+
+**Symptom:** `just setup` fails with "The Docker daemon can't see ...", or other commands fail because the bind source path doesn't exist.
+
+The daemon can't see this distro's disk, but all distros share `/mnt/wsl`. So bind-mount your code directory there, under the distro's name (WSL sets `WSL_DISTRO_NAME`):
 
 ```text
-sudo mkdir -p /mnt/wsl/code
-sudo mount --bind ~/code /mnt/wsl/code
+sudo mkdir -p "/mnt/wsl/code/$WSL_DISTRO_NAME"
+sudo mount --bind <code-dir> "/mnt/wsl/code/$WSL_DISTRO_NAME"
 ```
 
-`/mnt/wsl` is emptied when WSL restarts, so the mount has to be recreated then, for example from `/etc/fstab`. You can also set `PROJECT_DIR` in `.env` yourself.
+Then set `PROJECT_DIR` in `.env` to the project's path under that mount, where `<path-to-project>` is relative to `<code-dir>`:
+
+```text
+PROJECT_DIR=/mnt/wsl/code/${WSL_DISTRO_NAME}/<path-to-project>
+```
+
+`just setup` looks for such a mount and sets `PROJECT_DIR` for you, with the distro name written out. Set it by hand if you skip setup, or if the mount or the project has moved.
+
+`/mnt/wsl` is emptied when WSL restarts, so the mount has to be recreated then, for example from `/etc/fstab`.
+
+### Other problems
 
 **A port is already in use.** Change `POSTGRES_PORT`, `S3_PORT` or `ICEBERG_PORT` in `.env`. They're only published on `127.0.0.1`.
 
