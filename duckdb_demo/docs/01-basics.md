@@ -2,6 +2,24 @@
 
 **You'll learn:** what DuckDB is (and isn't), how to drive its CLI, where data lives, and how to query files without loading them.
 
+## Before you start
+
+You need Docker (with Compose) and [`just`](https://just.systems). From the project root, run this once:
+
+```sh
+just setup
+```
+
+It creates `.env`, builds the image, and generates the dataset that every module reads: about 900 MB in `data/`. Git ignores `data/`, so a fresh clone doesn't have it.
+
+If you've already run setup but `data/` is missing, for example after `just clean`, recreate it:
+
+```sh
+just generate
+```
+
+Then run this module:
+
 ```sh
 just run 01
 ```

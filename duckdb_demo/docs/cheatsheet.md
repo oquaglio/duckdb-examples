@@ -1,6 +1,6 @@
 # Cheatsheet
 
-DuckDB 2.0. Every SQL and Python block here runs as it is.
+DuckDB 2.0. Every SQL and Python block here runs as it is, once `just setup` has generated `data/` ([details](README.md#set-up)).
 
 ## Commands
 

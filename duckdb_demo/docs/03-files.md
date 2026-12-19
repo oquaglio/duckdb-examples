@@ -2,6 +2,8 @@
 
 **You'll learn:** how DuckDB reads CSV and JSON, what to do with rows that don't parse, how to read many files as one table, and how to write files with `COPY`.
 
+**Before you start:** run `just setup` once if you haven't ([details](README.md#set-up)). If `data/` is missing, run `just generate`.
+
 ```sh
 just run 03
 ```

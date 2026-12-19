@@ -2,6 +2,8 @@
 
 **You'll learn:** how to read query plans, what limits memory and threads, when an index helps, how transactions and concurrency work, and how to move a database.
 
+**Before you start:** run `just setup` once if you haven't ([details](README.md#set-up)). If `data/` is missing, run `just generate`.
+
 ```sh
 just run 10
 ```

@@ -2,6 +2,8 @@
 
 **You'll learn:** how the pieces fit together in a bronze, silver and gold pipeline that you can rerun safely, run incrementally, and trust to stop on bad data.
 
+**Before you start:** run `just setup` once if you haven't ([details](README.md#set-up)). If `data/` is missing, run `just generate`.
+
 ```sh
 just pipeline
 ```

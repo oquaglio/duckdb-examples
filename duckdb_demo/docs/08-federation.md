@@ -2,6 +2,8 @@
 
 **You'll learn:** how DuckDB's extensions work, and how to query and join Postgres, SQLite and files in one statement, then export Postgres to Parquet.
 
+**Before you start:** run `just setup` once if you haven't ([details](README.md#set-up)). If `data/` is missing, run `just generate`.
+
 ```sh
 just run 08
 ```

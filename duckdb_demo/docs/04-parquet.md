@@ -2,6 +2,8 @@
 
 **You'll learn:** how a Parquet file is laid out, how DuckDB uses that layout to avoid reading data, and how to write files that are fast to query: sort order, compression, row group size, partitions and file size.
 
+**Before you start:** run `just setup` once if you haven't ([details](README.md#set-up)). If `data/` is missing, run `just generate`.
+
 ```sh
 just run 04
 ```

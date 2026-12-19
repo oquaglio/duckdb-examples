@@ -2,6 +2,8 @@
 
 **You'll learn:** how to use DuckDB as a Python library: connections and parameters, the relational API, exchanging data with pandas, Polars and Arrow, Python functions in SQL, and results too big to hold in memory.
 
+**Before you start:** run `just setup` once if you haven't ([details](README.md#set-up)). If `data/` is missing, run `just generate`.
+
 ```sh
 just run 07
 ```

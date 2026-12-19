@@ -2,6 +2,8 @@
 
 **You'll learn:** what DuckDB offers for text, vector and geographic search, and how mature each one is.
 
+**Before you start:** run `just setup` once if you haven't ([details](README.md#set-up)). If `data/` is missing, run `just generate`.
+
 ```sh
 just run 11
 ```

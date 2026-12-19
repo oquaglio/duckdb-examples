@@ -64,6 +64,8 @@ Also useful: the [cheatsheet](cheatsheet.md), and a description of [the dataset 
 
 ## Troubleshooting
 
+**"No files found that match the pattern ..." when running an example.** The dataset hasn't been generated, or `just clean` deleted it. Run `just generate`.
+
 **"The Docker daemon can't see ..." during setup.** The daemon runs somewhere that doesn't share your filesystem, for example in another WSL distro. `just setup` looks for a bind mount of the project under `/mnt/wsl`, which all distros share. If it finds none, create one and run setup again:
 
 ```text

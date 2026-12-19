@@ -2,6 +2,8 @@
 
 **You'll learn:** the DuckDB syntax that removes boilerplate. The rest of the guide uses it throughout.
 
+**Before you start:** run `just setup` once if you haven't ([details](README.md#set-up)). If `data/` is missing, run `just generate`.
+
 ```sh
 just run 02
 ```

@@ -2,6 +2,8 @@
 
 **You'll learn:** how to read and write S3 with DuckDB, manage credentials, keep request counts low, and use the three table formats DuckDB supports: DuckLake, Iceberg and Delta.
 
+**Before you start:** run `just setup` once if you haven't ([details](README.md#set-up)). If `data/` is missing, run `just generate`.
+
 ```sh
 just run 09
 ```

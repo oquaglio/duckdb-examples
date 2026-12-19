@@ -2,6 +2,8 @@
 
 **You'll learn:** the analytical features that go beyond everyday SQL: time-based windows, `ASOF JOIN`, pivots, grouping sets, lateral and recursive queries, sampling and approximate aggregates.
 
+**Before you start:** run `just setup` once if you haven't ([details](README.md#set-up)). If `data/` is missing, run `just generate`.
+
 ```sh
 just run 06
 ```

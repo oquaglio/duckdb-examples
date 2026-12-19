@@ -2,6 +2,8 @@
 
 **You'll learn:** how to clean, reshape, load and check data with DuckDB, ending with a file-to-file job whose input is larger than its memory limit.
 
+**Before you start:** run `just setup` once if you haven't ([details](README.md#set-up)). If `data/` is missing, run `just generate`.
+
 ```sh
 just run 05
 ```
