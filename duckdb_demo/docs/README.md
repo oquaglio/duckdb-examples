@@ -4,6 +4,18 @@ A hands-on guide to DuckDB 2.0 for engineers who already know SQL and Python. It
 
 Every command in these docs has been run, and every output shown is real. Timings come from one machine (20 threads, WSL2) and will vary on yours.
 
+## How this project works
+
+DuckDB is a fast analytics database that runs inside your own process, like SQLite, with no server. This project is a course in 12 modules. Each has a docs page to read and small scripts to run.
+
+1. **`just setup`** builds a Docker image with Python, `uv` and DuckDB, then generates data for a made-up online shop: customers, products, orders, order items and website events.
+2. **`just run 04`** starts a temporary container, runs that module's scripts in order, prints the results, and removes the container.
+3. **Your files stay put.** The project directory is mounted into the container, so you can edit a script and run it again without rebuilding. Whatever the scripts write goes in `data/out/`.
+
+DuckDB generates the shop data itself, with the SQL in `generator/`. There is a clean copy and a deliberately messy one, so you can practise both querying data and fixing it. [The dataset](dataset.md) page describes both.
+
+Only modules 08 and 09 need extra services: a local Postgres and a local S3 store. `just run` starts them for you, and `just down` stops them and discards their data.
+
 ## Set up
 
 You need Docker (with Compose) and [`just`](https://just.systems). Nothing else is installed on your machine.
@@ -33,26 +45,24 @@ Run `just` on its own to list every command. The ones you'll use most:
 
 `just test-integration` writes small test tables to the same local Postgres and S3 store that the examples use. Run `just run 08` or `just run 09` again afterwards if you want the full-size data back.
 
-The project directory is mounted into the container, so you can edit an example and run it again without rebuilding.
-
 ## Learning path
 
 | # | Module | What it's about |
 |---|---|---|
-| 01 | [Basics](01-basics.md) | How DuckDB runs, the CLI, querying files, types |
-| 02 | [Friendly SQL](02-friendly-sql.md) | The syntax you'll use everywhere else |
-| 03 | [Reading and writing files](03-files.md) | CSV, JSON, bad rows, many files, `COPY` |
-| 04 | [**Parquet in depth**](04-parquet.md) | Row groups, pruning, compression, partitions, compaction |
-| 05 | [**Transformations**](05-transformations.md) | Cleaning, nested data, upserts, incremental loads, SCD2, checks |
-| 06 | [Analytical SQL](06-analytical-sql.md) | Windows, `ASOF JOIN`, pivots, sampling |
-| 07 | [Python](07-python.md) | Relations, dataframes, UDFs, large results |
-| 08 | [Federation](08-federation.md) | Extensions, Postgres, SQLite |
-| 09 | [Object storage and lakes](09-object-storage-lakes.md) | S3, DuckLake, Iceberg, Delta |
-| 10 | [Performance and operations](10-performance-operations.md) | Plans, memory, indexes, concurrency |
-| 11 | [Specialised features](11-specialised.md) | Text, vector and spatial search |
-| 12 | [Capstone](12-capstone.md) | A bronze, silver and gold pipeline |
+| 01 | [Basics](01-basics.md) | Using the CLI, and querying files directly as if they were tables |
+| 02 | [Friendly SQL](02-friendly-sql.md) | DuckDB's shortcuts that make SQL shorter, used everywhere else |
+| 03 | [Reading and writing files](03-files.md) | Reading messy CSV and JSON, handling bad rows, reading many files, writing with `COPY` |
+| 04 | [**Parquet in depth**](04-parquet.md) | Why Parquet is fast, and how sorting, compression, partitions and file size affect it |
+| 05 | [**Transformations**](05-transformations.md) | Cleaning, nested data, upserts, loading only what's new, tracking history (SCD2), quality checks |
+| 06 | [Analytical SQL](06-analytical-sql.md) | Running totals, matching rows by nearest time (`ASOF JOIN`), pivots, sampling |
+| 07 | [Python](07-python.md) | Using DuckDB with pandas, Polars and Arrow, your own functions, large results |
+| 08 | [Federation](08-federation.md) | Extensions, and joining Postgres, SQLite and files in one query |
+| 09 | [Object storage and lakes](09-object-storage-lakes.md) | Working with S3 and the table formats DuckLake, Iceberg and Delta |
+| 10 | [Performance and operations](10-performance-operations.md) | Reading query plans, memory limits, indexes, concurrency |
+| 11 | [Specialised features](11-specialised.md) | Text, vector (similarity) and spatial search |
+| 12 | [Capstone](12-capstone.md) | A full pipeline: raw files to cleaned data to business summaries (bronze, silver, gold) |
 
-Work through 01 to 05 in order. After that, 06 to 11 can be taken in any order. 12 builds on 03, 04 and 05.
+Work through 01 to 05 in order. After that, 06 to 11 can be taken in any order. 12 builds on 03, 04 and 05. If you know Snowflake and mostly build pipelines, 04, 05 and 12 are likely to be the most useful.
 
 Also useful: the [cheatsheet](cheatsheet.md), and a description of [the dataset and its planted defects](dataset.md).
 
